@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fridge Hero - AI Recipe Generator</title>
+  <meta name="description" content="Enter 4 ingredients from your fridge, and let Fridge Hero create a creative dish and matching drink instantly.">
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  
+  <style>
+    /* Design System & Custom Properties */
+    :root {
+      --color-bg-start: #FFF9F2;
+      --color-bg-end: #FFEBE3;
+      --color-pink: #FF6B8B;
+      --color-yellow: #FFD166;
+      --color-green: #06D6A0;
+      --color-orange: #F77F00;
+      --color-orange-dark: #D86A00;
+      --color-text-main: #2D251E;
+      --color-text-muted: #6B5E53;
+      --color-card-bg: rgba(255, 255, 255, 0.92);
+      
+      --font-main: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --shadow-primary: 0 20px 40px rgba(247, 127, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.02);
+      --shadow-button: 0 8px 24px rgba(247, 127, 0, 0.35);
+      --shadow-button-hover: 0 12px 28px rgba(255, 107, 139, 0.45);
+      --transition-speed: 0.3s;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-main);
+      background: radial-gradient(circle at top, var(--color-bg-start) 0%, var(--color-bg-end) 100%);
+      color: var(--color-text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    /* Outer Wrapper for Centering & Responsiveness */
+    .app-container {
+      width: 100%;
+      max-width: 500px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Settings Button & Popover for API Key Configuration */
+    .settings-wrapper {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      position: relative;
+    }
+
+    .settings-btn {
+      background: none;
+      border: none;
+      font-size: 24px;
+      cursor: pointer;
+      color: var(--color-text-muted);
+      transition: transform var(--transition-speed), color var(--transition-speed);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(5px);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+    }
+
+    .settings-btn:hover {
+      transform: rotate(45deg);
+      color: var(--color-orange);
+      background: #fff;
+    }
+
+    .settings-panel {
+      position: absolute;
+      top: 50px;
+      right: 0;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+      width: 280px;
+      z-index: 100;
+      display: none;
+      border: 2px solid var(--color-yellow);
+      animation: slideInDown 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .settings-panel.active {
+      display: block;
+    }
+
+    .settings-panel h3 {
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+      color: var(--color-orange);
+    }
+
+    .settings-panel input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 2px solid #EAE2D8;
+      border-radius: 8px;
+      font-family: var(--font-main);
+      font-size: 13px;
+      margin-bottom: 8px;
+      outline: none;
+    }
+
+    .settings-panel input:focus {
+      border-color: var(--color-orange);
+    }
+
+    .settings-panel p {
+      font-size: 11px;
+      color: var(--color-text-muted);
+      line-height: 1.4;
+    }
+
+    /* Main Fridge Hero Card */
+    .fridge-card {
+      background: var(--color-card-bg);
+      backdrop-filter: blur(16px) saturate(180%);
+      -webkit-backdrop-filter: blur(16px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      border-radius: 28px;
+      padding: 36px 32px 32px 32px;
+      box-shadow: var(--shadow-primary);
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+      transition: transform var(--transition-speed);
+    }
+
+    /* Custom Top Glow Decoration */
+    .fridge-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 6px;
+      background: linear-gradient(90deg, var(--color-pink), var(--color-yellow), var(--color-green), var(--color-orange));
+    }
+
+    /* Title Layout (Centered & Top) */
+    .brand-header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .brand-logo {
+      font-size: 42px;
+      display: inline-block;
+      margin-bottom: 8px;
+      animation: hoverPulse 3s infinite ease-in-out;
+    }
+
+    .brand-title {
+      font-size: 32px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--color-orange) 0%, var(--color-pink) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 4px;
+    }
+
+    .brand-tagline {
+      font-size: 14px;
+      color: var(--color-text-muted);
+      font-weight: 500;
+    }
+
+    /* Form & Ingredients Input Layout */
+    .ingredients-form {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .inputs-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .input-wrapper {
+      position: relative;
+    }
+
+    .input-wrapper label {
+      position: absolute;
+      left: 14px;
+      top: -7px;
+      background-color: #ffffff;
+      padding: 0 6px;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-radius: 4px;
+      line-height: 1;
+    }
+
+    .input-wrapper:nth-child(1) label { color: var(--color-pink); }
+    .input-wrapper:nth-child(2) label { color: var(--color-orange); }
+    .input-wrapper:nth-child(3) label { color: var(--color-green); }
+    .input-wrapper:nth-child(4) label { color: var(--color-orange); background-color: #FCF7EE; } /* contrast boost */
+
+    .ingredient-input {
+      width: 100%;
+      padding: 16px 14px;
+      border: 2px solid #EADCC9;
+      border-radius: 14px;
+      font-family: var(--font-main);
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--color-text-main);
+      background-color: rgba(255, 255, 255, 0.7);
+      outline: none;
+      transition: all var(--transition-speed);
+    }
+
+    .ingredient-input::placeholder {
+      color: #A39382;
+      font-weight: 400;
+      font-size: 14px;
+    }
+
+    /* Distinct focus borders matching their respective labels */
+    .input-wrapper:nth-child(1) .ingredient-input:focus { border-color: var(--color-pink); box-shadow: 0 0 0 4px rgba(255, 107, 139, 0.15); }
+    .input-wrapper:nth-child(2) .ingredient-input:focus { border-color: var(--color-orange); box-shadow: 0 0 0 4px rgba(247, 127, 0, 0.15); }
+    .input-wrapper:nth-child(3) .ingredient-input:focus { border-color: var(--color-green); box-shadow: 0 0 0 4px rgba(6, 214, 160, 0.15); }
+    .input-wrapper:nth-child(4) .ingredient-input:focus { border-color: var(--color-yellow); box-shadow: 0 0 0 4px rgba(255, 209, 102, 0.25); }
+
+    /* Button Actions */
+    .actions-container {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    /* "Cook Magic" - Special Vibrant Box Button */
+    .btn-cook {
+      background: linear-gradient(135deg, var(--color-orange) 0%, var(--color-pink) 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 16px;
+      padding: 18px;
+      font-size: 16px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: var(--shadow-button);
+      transition: all var(--transition-speed) cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-cook::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -60%;
+      width: 30%;
+      height: 200%;
+      background: rgba(255, 255, 255, 0.25);
+      transform: rotate(30deg);
+      transition: none;
+    }
+
+    .btn-cook:hover::after {
+      left: 120%;
+      transition: left 0.8s ease-in-out;
+    }
+
+    .btn-cook:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-button-hover);
+    }
+
+    .btn-cook:active {
+      transform: translateY(1px);
+      box-shadow: 0 4px 12px rgba(247, 127, 0, 0.2);
+    }
+
+    .btn-cook:disabled {
+      background: #CCCCCC;
+      box-shadow: none;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Clear Button */
+    .btn-clear {
+      background: none;
+      border: 2px solid #EADCC9;
+      border-radius: 14px;
+      color: var(--color-text-muted);
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all var(--transition-speed);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-clear:hover {
+      background-color: rgba(255, 107, 139, 0.05);
+      border-color: var(--color-pink);
+      color: var(--color-pink);
+    }
+
+    /* Recipe Output Card - Hidden by Default */
+    .recipe-card {
+      display: none; /* Controlled via JS display:block/none */
+      margin-top: 24px;
+      background: #ffffff;
+      border-radius: 20px;
+      border: 2px solid #FFF1E6;
+      padding: 24px;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+      animation: expandIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.15);
+    }
+
+    /* Dish Name in Block Letters */
+    .dish-title {
+      font-size: 24px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      line-height: 1.2;
+      color: var(--color-orange);
+      margin-bottom: 20px;
+      text-align: center;
+      border-bottom: 3px double #FFE6D6;
+      padding-bottom: 12px;
+      word-wrap: break-word;
+    }
+
+    /* 3 Numbered Steps Layout */
+    .steps-container {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .step-item {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .step-number {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+      flex-shrink: 0;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.06);
+    }
+
+    .step-item:nth-child(1) .step-number { background-color: var(--color-pink); }
+    .step-item:nth-child(2) .step-number { background-color: var(--color-orange); }
+    .step-item:nth-child(3) .step-number { background-color: var(--color-green); }
+
+    .step-text {
+      font-size: 14px;
+      line-height: 1.5;
+      font-weight: 500;
+      color: var(--color-text-main);
+      padding-top: 4px;
+    }
+
+    /* Matching Drink Layout */
+    .drink-container {
+      background: linear-gradient(180deg, #FFF9F5 0%, #FFF0E8 100%);
+      border-radius: 16px;
+      padding: 16px;
+      border: 1px solid #FFE3D1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .drink-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .drink-icon {
+      font-size: 20px;
+    }
+
+    .drink-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 800;
+      color: var(--color-pink);
+      letter-spacing: 1px;
+    }
+
+    .drink-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--color-text-main);
+    }
+
+    .drink-image-frame {
+      width: 100%;
+      height: 180px;
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 6px 16px rgba(247, 127, 0, 0.1);
+      border: 2px solid #ffffff;
+    }
+
+    .drink-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform var(--transition-speed);
+    }
+
+    .drink-image-frame:hover .drink-image {
+      transform: scale(1.05);
+    }
+
+    /* Error Toast / Alert */
+    .error-banner {
+      display: none;
+      background-color: #FFEAEB;
+      border: 2px solid var(--color-pink);
+      border-radius: 14px;
+      padding: 14px;
+      color: #9E2A2B;
+      font-size: 14px;
+      font-weight: 600;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      animation: shake 0.4s ease-in-out;
+    }
+
+    .error-banner svg {
+      flex-shrink: 0;
+      fill: #9E2A2B;
+    }
+
+    /* Loading Spinner */
+    .spinner {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255,255,255,0.3);
+      border-radius: 50%;
+      border-top-color: #ffffff;
+      animation: spin 1s ease-in-out infinite;
+    }
+
+    /* Keyframes / Animations */
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes hoverPulse {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-6px) scale(1.05); }
+    }
+
+    @keyframes slideInDown {
+      from { transform: translateY(-10px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    @keyframes expandIn {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 480px) {
+      body {
+        padding: 12px;
+      }
+      .fridge-card {
+        padding: 28px 20px 20px 20px;
+        border-radius: 20px;
+      }
+      .brand-title {
+        font-size: 26px;
+      }
+      .ingredient-input {
+        padding: 14px 12px;
+        font-size: 14px;
+      }
+      .btn-cook {
+        padding: 16px;
+        font-size: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <!-- Settings Layer for entering API Key if constant is blank -->
+    <div class="settings-wrapper">
+      <button class="settings-btn" id="settingsBtn" aria-label="Configure API Key" title="Configure API Key">⚙️</button>
+      <div class="settings-panel" id="settingsPanel">
+        <h3>Configure API Key</h3>
+        <input type="password" id="apiKeyInput" placeholder="Enter Gemini API Key...">
+        <p>If you don't edit the code's <code>const GEMINI_API_KEY</code>, paste your Gemini API key here. It is saved locally in your browser.</p>
+      </div>
+    </div>
+
+    <!-- Error Alert Banner -->
+    <div class="error-banner" id="errorBanner">
+      <svg width="20" height="20" viewBox="0 0 24 24">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+      </svg>
+      <span id="errorMessage">Oops! Something went wrong while cooking.</span>
+    </div>
+
+    <!-- Fridge Hero Main Card -->
+    <main class="fridge-card">
+      <div class="brand-header">
+        <div class="brand-logo">🍳</div>
+        <h1 class="brand-title">Fridge Hero</h1>
+        <div class="brand-tagline">Enter ingredients. Unleash culinary magic.</div>
+      </div>
+
+      <form class="ingredients-form" id="recipeForm" onsubmit="event.preventDefault();">
+        <div class="inputs-grid">
+          <div class="input-wrapper">
+            <label for="ingredient1">Ingredient 1</label>
+            <input type="text" id="ingredient1" class="ingredient-input" placeholder="e.g., Chicken breasts, Tofu..." required>
+          </div>
+          <div class="input-wrapper">
+            <label for="ingredient2">Ingredient 2</label>
+            <input type="text" id="ingredient2" class="ingredient-input" placeholder="e.g., Garlic, Soy sauce..." required>
+          </div>
+          <div class="input-wrapper">
+            <label for="ingredient3">Ingredient 3</label>
+            <input type="text" id="ingredient3" class="ingredient-input" placeholder="e.g., Broccoli, Spinach..." required>
+          </div>
+          <div class="input-wrapper">
+            <label for="ingredient4">Ingredient 4</label>
+            <input type="text" id="ingredient4" class="ingredient-input" placeholder="e.g., Jasmine rice, Noodles..." required>
+          </div>
+        </div>
+
+        <div class="actions-container">
+          <button type="submit" id="btnCook" class="btn-cook">
+            <span>✨</span>
+            <span id="btnCookText">Cook Magic</span>
+          </button>
+          
+          <button type="button" id="btnClear" class="btn-clear">
+            <span>🧹</span>
+            <span>Clear Fridge</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Recipe Output Card - Hidden by Default -->
+      <section class="recipe-card" id="recipeCard">
+        <h2 class="dish-title" id="dishName">FANCY DISH NAME</h2>
+        
+        <div class="steps-container">
+          <div class="step-item">
+            <div class="step-number">1</div>
+            <div class="step-text" id="step1">Prepare ingredients.</div>
+          </div>
+          <div class="step-item">
+            <div class="step-number">2</div>
+            <div class="step-text" id="step2">Cook them with love.</div>
+          </div>
+          <div class="step-item">
+            <div class="step-number">3</div>
+            <div class="step-text" id="step3">Serve hot and enjoy!</div>
+          </div>
+        </div>
+
+        <!-- Matching Drink Section -->
+        <div class="drink-container">
+          <div class="drink-header">
+            <span class="drink-icon">🍹</span>
+            <div>
+              <div class="drink-label">Perfect Match Drink</div>
+              <div class="drink-name" id="drinkName">Vibrant Mocktail</div>
+            </div>
+          </div>
+          <div class="drink-image-frame">
+            <img id="drinkImage" class="drink-image" src="" alt="Vibrant Matching Drink">
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    // Developer API Key
+    const GEMINI_API_KEY = 'AQ.Ab8RN6JdMi3iPpV4NtQpH_T_5MsNdM-7fGfTtYyhB99DL21eiw';
+
+    // DOM Elements
+    const settingsBtn = document.getElementById('settingsBtn');
+    const settingsPanel = document.getElementById('settingsPanel');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const errorBanner = document.getElementById('errorBanner');
+    const errorMessage = document.getElementById('errorMessage');
+    const recipeForm = document.getElementById('recipeForm');
+    const btnCook = document.getElementById('btnCook');
+    const btnCookText = document.getElementById('btnCookText');
+    const btnClear = document.getElementById('btnClear');
+    const recipeCard = document.getElementById('recipeCard');
+    
+    const dishNameEl = document.getElementById('dishName');
+    const step1El = document.getElementById('step1');
+    const step2El = document.getElementById('step2');
+    const step3El = document.getElementById('step3');
+    const drinkNameEl = document.getElementById('drinkName');
+    const drinkImageEl = document.getElementById('drinkImage');
+
+    // List of premium, high-resolution drink images keyed by description matches
+    const DRINK_GALLERY = {
+      default: 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=600&auto=format&fit=crop&q=80', // cocktail
+      citrus: 'https://images.unsplash.com/photo-1600271886742-f049cd451bba?w=600&auto=format&fit=crop&q=80', // orange/citrus
+      wine: 'https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=600&auto=format&fit=crop&q=80', // wine
+      beer: 'https://images.unsplash.com/photo-1538256525387-a2f026048d08?w=600&auto=format&fit=crop&q=80', // beer
+      coffee: 'https://images.unsplash.com/photo-1497515114629-f71d768fd07c?w=600&auto=format&fit=crop&q=80', // coffee
+      tea: 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=600&auto=format&fit=crop&q=80', // iced tea
+      berry: 'https://images.unsplash.com/photo-1536935338788-846bb9981813?w=600&auto=format&fit=crop&q=80', // red berries
+      lime: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=600&auto=format&fit=crop&q=80' // lime/mojito
+    };
+
+    // Load API key from local storage on load
+    window.addEventListener('load', () => {
+      const storedKey = localStorage.getItem('fridge_hero_gemini_key');
+      if (storedKey) {
+        apiKeyInput.value = storedKey;
+      }
+    });
+
+    // Save API key when input is changed
+    apiKeyInput.addEventListener('input', () => {
+      localStorage.setItem('fridge_hero_gemini_key', apiKeyInput.value.trim());
+    });
+
+    // Toggle Settings Drawer
+    settingsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      settingsPanel.classList.toggle('active');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!settingsPanel.contains(e.target) && e.target !== settingsBtn) {
+        settingsPanel.classList.remove('active');
+      }
+    });
+
+    // Find a matching image based on drink description
+    function selectDrinkImage(drinkName) {
+      const name = drinkName.toLowerCase();
+      if (name.includes('mojito') || name.includes('mint') || name.includes('lime') || name.includes('basil') || name.includes('soda')) {
+        return DRINK_GALLERY.lime;
+      }
+      if (name.includes('coffee') || name.includes('espresso') || name.includes('latte') || name.includes('macchiato')) {
+        return DRINK_GALLERY.coffee;
+      }
+      if (name.includes('wine') || name.includes('sangria') || name.includes('champagne') || name.includes('prosecco') || name.includes('mimosa')) {
+        return DRINK_GALLERY.wine;
+      }
+      if (name.includes('beer') || name.includes('ale') || name.includes('lager') || name.includes('cider') || name.includes('stout')) {
+        return DRINK_GALLERY.beer;
+      }
+      if (name.includes('juice') || name.includes('orange') || name.includes('citrus') || name.includes('lemon') || name.includes('lemonade')) {
+        return DRINK_GALLERY.citrus;
+      }
+      if (name.includes('tea') || name.includes('iced tea') || name.includes('chai') || name.includes('herbal')) {
+        return DRINK_GALLERY.tea;
+      }
+      if (name.includes('berry') || name.includes('pink') || name.includes('strawberry') || name.includes('raspberry') || name.includes('punch')) {
+        return DRINK_GALLERY.berry;
+      }
+      return DRINK_GALLERY.default;
+    }
+
+    // Display Error Message
+    function showError(msg) {
+      errorMessage.textContent = msg;
+      errorBanner.style.display = 'flex';
+      errorBanner.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // Hide Error Message
+    function hideError() {
+      errorBanner.style.display = 'none';
+    }
+
+    // Handle Recipe Form Submission
+    recipeForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideError();
+      
+      // Get the API Key (try code constant first, then settings panel input)
+      const apiKey = GEMINI_API_KEY.trim() || apiKeyInput.value.trim();
+      
+      if (!apiKey) {
+        showError("Gemini API Key is missing. Click the ⚙️ icon in the top right to paste your API Key, or edit the source code variable.");
+        return;
+      }
+
+      // Gather input ingredients
+      const ing1 = document.getElementById('ingredient1').value.trim();
+      const ing2 = document.getElementById('ingredient2').value.trim();
+      const ing3 = document.getElementById('ingredient3').value.trim();
+      const ing4 = document.getElementById('ingredient4').value.trim();
+
+      // UI Loading State (shows 'cooking' during calls)
+      btnCook.disabled = true;
+      const originalBtnContent = btnCook.innerHTML;
+      btnCook.innerHTML = `<span class="spinner"></span> <span>Cooking...</span>`;
+
+      try {
+        const prompt = `i have these 4 ingredients : ${ing1}, ${ing2}, ${ing3}, ${ing4}.suggest me a fancy dish name with 3 steps cooking receipe and also suggest me matching drink for it. Format the output strictly as a JSON object matching this structure:
+        {
+          "dishName": "Name of the fancy dish in uppercase block letters",
+          "step1": "Description of the first step",
+          "step2": "Description of the second step",
+          "step3": "Description of the third step",
+          "drink": "Suggested matching drink name"
+        }
+        Return ONLY raw JSON, with no markdown codeblocks, no backticks, and no extra text.`;
+
+        // Gemini REST API endpoint for gemini-2.5-flash
+        const apiEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+
+        const response = await fetch(apiEndpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  { text: prompt }
+                ]
+              }
+            ],
+            generationConfig: {
+              responseMimeType: 'application/json'
+            }
+          })
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          const errMsg = errorData?.error?.message || `HTTP error! status: ${response.status}`;
+          throw new Error(errMsg);
+        }
+
+        const data = await response.json();
+        
+        // Parse raw text from Gemini response content
+        const candidate = data.candidates?.[0];
+        const textResponse = candidate?.content?.parts?.[0]?.text;
+        
+        if (!textResponse) {
+          throw new Error("Empty response received from the kitchen AI.");
+        }
+
+        // Parse JSON output
+        let recipeData;
+        try {
+          recipeData = JSON.parse(textResponse.trim());
+        } catch (parseErr) {
+          console.error("Failed to parse response as JSON. Content:", textResponse);
+          throw new Error("Could not parse recipe details. Please try again.");
+        }
+
+        // Populate Recipe Output Card
+        dishNameEl.textContent = (recipeData.dishName || 'Mouthwatering Creation').toUpperCase();
+        step1El.textContent = recipeData.step1 || 'Prepare and combine ingredients.';
+        step2El.textContent = recipeData.step2 || 'Simmer, sauté, or bake until perfected.';
+        step3El.textContent = recipeData.step3 || 'Plate beautifully and serve.';
+        
+        const drinkName = recipeData.drink || 'Vibrant Cocktail';
+        drinkNameEl.textContent = drinkName;
+        
+        // Set dynamic matching drink image
+        drinkImageEl.src = selectDrinkImage(drinkName);
+        drinkImageEl.alt = `Vibrant picture of a ${drinkName}`;
+
+        // Reveal the recipe card
+        recipeCard.style.display = 'block';
+        recipeCard.scrollIntoView({ behavior: 'smooth' });
+
+      } catch (err) {
+        console.error(err);
+        showError(`Failed to fetch recipe: ${err.message}. Double-check your API key and connection.`);
+        recipeCard.style.display = 'none';
+      } finally {
+        // Reset Button State
+        btnCook.disabled = false;
+        btnCook.innerHTML = originalBtnContent;
+      }
+    });
+
+    // Reset inputs and hide the recipe card
+    btnClear.addEventListener('click', () => {
+      recipeForm.reset();
+      hideError();
+      recipeCard.style.display = 'none';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  </script>
+</body>
+</html>
